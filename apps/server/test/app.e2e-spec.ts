@@ -6,7 +6,8 @@ import { expect } from 'vitest';
 
 describe('AppController (e2e)', () => {
   let app: NestFastifyApplication;
-  const UUID_V4_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  const UUID_V4_PATTERN =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
   beforeEach(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -52,8 +53,8 @@ describe('AppController (e2e)', () => {
         app.inject({ method: 'GET', url: '/' }),
       ]);
 
-      expect(first.headers['x-request-id']).toMatch(UUID_V4_PATTERN)
-      expect(second.headers['x-request-id']).toMatch(UUID_V4_PATTERN)
+      expect(first.headers['x-request-id']).toMatch(UUID_V4_PATTERN);
+      expect(second.headers['x-request-id']).toMatch(UUID_V4_PATTERN);
       expect(first.headers['x-request-id']).not.toBe(
         second.headers['x-request-id'],
       );
@@ -70,7 +71,7 @@ describe('AppController (e2e)', () => {
 
       const requestId = response.headers['x-request-id'];
 
-      expect(requestId).toMatch(UUID_V4_PATTERN)
+      expect(requestId).toMatch(UUID_V4_PATTERN);
     });
 
     it('404 响应也具有 ID', async () => {

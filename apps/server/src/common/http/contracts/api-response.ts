@@ -1,7 +1,8 @@
 /**
- * 通用接口响应类型
- * @param TData 数据类型
- * @param TMeta 元信息类型
+ * 通用 API 成功响应
+ *
+ * @typeParam TData - 业务数据类型
+ * @typeParam TMeta - 响应元数据类型
  */
 export interface ApiResponse<TData, TMeta = never> {
   data: TData;
@@ -22,13 +23,15 @@ export interface PaginatedMeta {
   pagination: PaginationMeta;
 }
 
-// 分页接口响应类型
+/**
+ * 分页响应
+ *
+ * @typeParam TItem - 业务数据类型
+ * @typeParam TMeta - 响应元数据类型
+ */
 export interface PaginatedResponse<
   TItem,
-  TMeta extends PaginatedMeta = PaginatedMeta
-> extends ApiResponse<TItem[], TMeta>
-{
+  TMeta extends PaginatedMeta = PaginatedMeta,
+> extends ApiResponse<TItem[], TMeta> {
   meta: TMeta;
 }
-
-

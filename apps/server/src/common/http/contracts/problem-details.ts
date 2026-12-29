@@ -20,8 +20,7 @@ export interface ProblemDetails<TCode extends string = string> {
 /**
  * 验证问题详情类型
  */
-export interface ValidationProblemDetails
-  extends ProblemDetails<'VALIDATION_FAILED'> {
+export interface ValidationProblemDetails extends ProblemDetails<'VALIDATION_FAILED'> {
   status: 422;
   errors: [ValidationIssue, ...ValidationIssue[]];
 }
