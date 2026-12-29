@@ -36,13 +36,13 @@ describe('AppError', () => {
     it('不应该使用内部消息作为默认公开消息', () => {
       const error = new AppError(defaultOptions);
 
-      expect(error.publicMessage).toBe(undefined);
+      expect(error.publicMessage).toBeUndefined();
     });
 
     it('未提供 cause 时应该为 undefined', () => {
       const error = new AppError(defaultOptions);
 
-      expect(error.publicMessage).toBeUndefined();
+      expect(error.cause).toBeUndefined();
     });
   });
 
