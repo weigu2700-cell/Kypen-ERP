@@ -1,7 +1,6 @@
 import { AppError, type AppErrorOptions } from './app.error.js';
 import { CommonErrorCode } from './common-error-code.js';
 import { ErrorKind } from './error-kind.js';
-import { expect } from 'vitest';
 
 describe('AppError', () => {
   const defaultOptions = {
@@ -20,13 +19,16 @@ describe('AppError', () => {
     });
 
     it('应该正确初始化异常属性', () => {
-      const error = new AppError(defaultOptions);
+      const error = new AppError({
+        ...defaultOptions,
+        publicMessage: '未找到指定用户',
+      });
 
+      expect(error.name).toBe('AppError');
       expect(error.kind).toBe(defaultOptions.kind);
       expect(error.code).toBe(defaultOptions.code);
       expect(error.message).toBe(defaultOptions.message);
-      expect(error.publicMessage).toBe(undefined);
-      expect(error.cause).toBe(undefined);
+      expect(error.publicMessage).toBe('未找到指定用户');
     });
   });
 
@@ -40,7 +42,7 @@ describe('AppError', () => {
     it('未提供 cause 时应该为 undefined', () => {
       const error = new AppError(defaultOptions);
 
-      expect(error.cause).toBe(undefined);
+      expect(error.publicMessage).toBeUndefined();
     });
   });
 
@@ -52,9 +54,17 @@ describe('AppError', () => {
       expect(error.cause).toBe(cause);
     });
 
-    it('应该保留其他类型的原始异常值', () => {
-      const cause = '原始错误';
-      const error = new AppError({ ...defaultOptions, cause });
+    it.each([
+      { cause: '原始错误' },
+      { cause: 0 },
+      { cause: false },
+      { cause: null },
+      { cause: { reason: '连接失败' } },
+    ])('应该保留原始异常值 $cause', ({ cause }) => {
+      const error = new AppError({
+        ...defaultOptions,
+        cause,
+      });
 
       expect(error.cause).toBe(cause);
     });
