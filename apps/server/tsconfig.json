@@ -1,0 +1,12 @@
+{
+  "extends": "@kypen/tsconfig/nestjs.json",
+  "compilerOptions": {
+    "declaration": true,
+    "removeComments": true,
+    "sourceMap": true,
+    "outDir": "./dist",
+    "rootDir": ".",
+    "incremental": true,
+    "types": ["node", "vitest/globals"]
+  }
+}
