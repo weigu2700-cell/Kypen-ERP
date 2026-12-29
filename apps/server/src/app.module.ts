@@ -5,6 +5,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { envSchema } from './config/env.schema.js';
 import { LoggerModule } from 'nestjs-pino';
 import { createLoggerConfig } from './config/logger.config.js';
+import { APP_FILTER } from '@nestjs/core';
+import { GlobalExceptionFilter } from './common/http/filters/global-exception.filter.js';
 
 @Module({
   imports: [
@@ -21,6 +23,12 @@ import { createLoggerConfig } from './config/logger.config.js';
     }),
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    {
+      provide: APP_FILTER,
+      useClass: GlobalExceptionFilter,
+    },
+  ],
 })
 export class AppModule {}
