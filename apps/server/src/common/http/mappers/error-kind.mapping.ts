@@ -29,19 +29,19 @@ export const ERROR_KIND_MAPPING = {
   [ErrorKind.NOT_FOUND]: {
     status: HttpStatus.NOT_FOUND,
     title: '资源不存在',
-    detail: '请检查请求参数',
+    detail: '请确认请求的资源是否存在或标识是否正确',
   },
 
   [ErrorKind.CONFLICT]: {
     status: HttpStatus.CONFLICT,
     title: '资源冲突',
-    detail: '请检查请求参数',
+    detail: '资源当前状态与请求不一致，请刷新后重试',
   },
 
   [ErrorKind.VALIDATION]: {
     status: HttpStatus.UNPROCESSABLE_ENTITY,
     title: '验证失败',
-    detail: '请检查请求参数',
+    detail: '请检查提交数据的格式与内容',
   },
 
   [ErrorKind.RATE_LIMITED]: {
@@ -59,6 +59,7 @@ export const ERROR_KIND_MAPPING = {
   [ErrorKind.INTERNAL]: {
     status: HttpStatus.INTERNAL_SERVER_ERROR,
     title: '内部错误',
-    detail: '请稍后再试',
+    detail:
+      '服务出现未预期的错误，请稍后重试；如持续失败请联系管理员并提供请求 ID',
   },
 } as const satisfies Record<ErrorKind, ErrorKindMapping>;

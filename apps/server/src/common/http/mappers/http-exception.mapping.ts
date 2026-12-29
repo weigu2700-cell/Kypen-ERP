@@ -32,12 +32,24 @@ const INTERNAL_FALLBACK: HttpExceptionMapping = {
   detail: ERROR_KIND_MAPPING[ErrorKind.INTERNAL].detail,
 };
 
+const CLIENT_ERROR_FALLBACK: HttpExceptionMapping = {
+  code: CommonErrorCode.INVALID_REQUEST,
+  title: '请求无法处理',
+  detail: '服务当前无法处理该请求，请检查请求后重试',
+};
+
+const SERVER_ERROR_FALLBACK: HttpExceptionMapping = {
+  code: CommonErrorCode.SERVICE_UNAVAILABLE,
+  title: '请求处理失败',
+  detail: '服务处理该请求时出现问题，请稍后再试',
+};
+
 /**
  * HTTP 状态码到错误码与展示文案的映射。
  * 覆盖 NestJS 内置 HttpException 可能抛出的状态码。
  */
-export const HTTP_EXCEPTION_MAPPING: Readonly<
-  Partial<Record<HttpStatus, HttpExceptionMapping>>
+export const HTTP_EXCEPTION_MAPPING: Partial<
+  Record<HttpStatus, HttpExceptionMapping>
 > = {
   [HttpStatus.BAD_REQUEST]: {
     code: CommonErrorCode.INVALID_REQUEST,
@@ -112,7 +124,9 @@ export const HTTP_EXCEPTION_MAPPING: Readonly<
   },
 
   [HttpStatus.UNPROCESSABLE_ENTITY]: {
-    code: CommonErrorCode.VALIDATION_FAILED,
+    // VALIDATION_FAILED 受 ValidationProblemDetails 契约约束（必须携带 errors），
+    // 普通 422 HttpException 不携带验证错误，因此不使用该错误码。
+    code: CommonErrorCode.INVALID_REQUEST,
     title: ERROR_KIND_MAPPING[ErrorKind.VALIDATION].title,
     detail: ERROR_KIND_MAPPING[ErrorKind.VALIDATION].detail,
   },
@@ -154,11 +168,31 @@ export const HTTP_EXCEPTION_MAPPING: Readonly<
     title: 'HTTP 版本不支持',
     detail: '请更换客户端使用的 HTTP 版本',
   },
-};
+} satisfies Partial<Record<HttpStatus, HttpExceptionMapping>>;
 
 /**
- * 获取状态码对应的映射；未覆盖的状态码一律按内部错误兜底。
+ * 获取状态码对应的映射：
+ * - 已配置的状态码返回对应映射；
+ * - 未配置的 4xx/5xx 分别按客户端错误 / 服务端错误的通用文案兜底；
+ * - 非整数或 400-599 范围外的状态码按内部错误兜底。
  */
 export function getHttpExceptionMapping(status: number): HttpExceptionMapping {
-  return HTTP_EXCEPTION_MAPPING[status as HttpStatus] ?? INTERNAL_FALLBACK;
+  if (!Number.isInteger(status)) {
+    return INTERNAL_FALLBACK;
+  }
+
+  const mapped = HTTP_EXCEPTION_MAPPING[status as HttpStatus];
+  if (mapped) {
+    return mapped;
+  }
+
+  if (status >= 400 && status < 500) {
+    return CLIENT_ERROR_FALLBACK;
+  }
+
+  if (status >= 500 && status <= 599) {
+    return SERVER_ERROR_FALLBACK;
+  }
+
+  return INTERNAL_FALLBACK;
 }

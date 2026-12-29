@@ -53,11 +53,43 @@ describe('HTTP_EXCEPTION_MAPPING', () => {
   });
 
   describe('未覆盖状态码兜底', () => {
-    it.each([418, 511, 999])('状态码 %s 应该兜底为内部错误', (status) => {
-      const mapping = getHttpExceptionMapping(status);
+    it.each([418, 428])(
+      '未覆盖的客户端错误状态码 %s 应该按通用客户端错误兜底',
+      (status) => {
+        const mapping = getHttpExceptionMapping(status);
 
-      expect(mapping.code).toBe(CommonErrorCode.INTERNAL_ERROR);
-      expect(mapping.title).toBe('内部错误');
+        expect(mapping.code).toBe(CommonErrorCode.INVALID_REQUEST);
+        expect(mapping.title).toBe('请求无法处理');
+      },
+    );
+
+    it.each([511, 599])(
+      '未覆盖的服务端错误状态码 %s 应该按通用服务端错误兜底',
+      (status) => {
+        const mapping = getHttpExceptionMapping(status);
+
+        expect(mapping.code).toBe(CommonErrorCode.SERVICE_UNAVAILABLE);
+        expect(mapping.title).toBe('请求处理失败');
+      },
+    );
+
+    it.each([NaN, 399, 600, 999])(
+      '非法状态码 %s 应该兜底为内部错误',
+      (status) => {
+        const mapping = getHttpExceptionMapping(status);
+
+        expect(mapping.code).toBe(CommonErrorCode.INTERNAL_ERROR);
+        expect(mapping.title).toBe('内部错误');
+      },
+    );
+  });
+
+  describe('422 错误契约', () => {
+    it('普通 422 不应该占用 VALIDATION_FAILED 错误码', () => {
+      const mapping = getHttpExceptionMapping(422);
+
+      expect(mapping.code).not.toBe(CommonErrorCode.VALIDATION_FAILED);
+      expect(mapping.code).toBe(CommonErrorCode.INVALID_REQUEST);
     });
   });
 });

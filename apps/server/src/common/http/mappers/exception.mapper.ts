@@ -46,7 +46,8 @@ function mapHttpException(
 ): ProblemDetails {
   const status = exception.getStatus();
 
-  if (status < 400 || status > 599) {
+  // 非法状态码（NaN、小数、400-599 之外）一律按内部错误兜底
+  if (!Number.isInteger(status) || status < 400 || status > 599) {
     return mapUnknownException(requestId);
   }
 
