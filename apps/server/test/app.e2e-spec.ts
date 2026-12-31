@@ -21,16 +21,18 @@ describe('AppController (e2e)', () => {
     await app.getHttpAdapter().getInstance().ready();
   });
 
-  it('/ (GET)', async () => {
+  it('GET / 应该返回统一的 JSON 成功响应', async () => {
     const response = await app.inject({
       method: 'GET',
       url: '/',
     });
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({
+    expect(response.headers['content-type']).toMatch(
+      /^application\/json(?:;|$)/i,
+    );
+    expect(response.json()).toStrictEqual({
       data: 'Hello World!',
-      meta: {},
     });
   });
 
