@@ -1,17 +1,36 @@
-import { BadRequestException, type ExecutionContext } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host.js';
 import { firstValueFrom, of, throwError } from 'rxjs';
-import { expectTypeOf } from 'vitest';
+import { expectTypeOf, vi } from 'vitest';
 import { PaginatedResult } from '../../pagination/paginated-result.js';
 import type {
   ApiResponse,
   PaginatedResponse,
 } from '../contracts/api-response.js';
+import { SkipResponseTransform } from '../decorators/skip-response.decorator.js';
 import { ResponseInterceptor } from './response.interceptor.js';
 
-const context = {} as ExecutionContext;
+class TestController {
+  normal(this: void) {}
+
+  @SkipResponseTransform()
+  raw(this: void) {}
+}
+
+const context = new ExecutionContextHost(
+  [],
+  TestController,
+  TestController.prototype.normal,
+);
+const rawContext = new ExecutionContextHost(
+  [],
+  TestController,
+  TestController.prototype.raw,
+);
 
 function executeInterceptor<T>(value: T) {
-  const interceptor = new ResponseInterceptor<T>();
+  const interceptor = new ResponseInterceptor<T>(new Reflector());
   return firstValueFrom(
     interceptor.intercept(context, { handle: () => of(value) }),
   );
@@ -40,7 +59,9 @@ describe('ResponseInterceptor', () => {
       totalPages: 1,
     };
     const response = await executeInterceptor(value);
-    expectTypeOf(response).toEqualTypeOf<ApiResponse<typeof value>>();
+    expectTypeOf(response).toEqualTypeOf<
+      typeof value | ApiResponse<typeof value>
+    >();
     expect(response).toStrictEqual({ data: value });
   });
 
@@ -52,7 +73,9 @@ describe('ResponseInterceptor', () => {
       total: 105,
     });
     const response = await executeInterceptor(page);
-    expectTypeOf(response).toEqualTypeOf<PaginatedResponse<{ id: number }>>();
+    expectTypeOf(response).toEqualTypeOf<
+      typeof page | PaginatedResponse<{ id: number }>
+    >();
     expect(response).toStrictEqual({
       data: [{ id: 3 }, { id: 4 }],
       meta: {
@@ -74,10 +97,28 @@ describe('ResponseInterceptor', () => {
     });
   });
 
+  it('跳过包装时只调用一次 handle，直接传递原始分页实例', async () => {
+    const page = new PaginatedResult({
+      items: [1],
+      page: 1,
+      pageSize: 10,
+      total: 1,
+    });
+    const handle = vi.fn(() => of(page));
+    const interceptor = new ResponseInterceptor<typeof page>(new Reflector());
+    const response = await firstValueFrom(
+      interceptor.intercept(rawContext, { handle }),
+    );
+    expect(response).toBe(page);
+    expect(handle).toHaveBeenCalledTimes(1);
+  });
+
   it.each([new Error('业务执行失败'), new BadRequestException()])(
     '原样传递 $name',
     async (error) => {
-      const response = new ResponseInterceptor<never>().intercept(context, {
+      const response = new ResponseInterceptor<never>(
+        new Reflector(),
+      ).intercept(context, {
         handle: () => throwError(() => error),
       });
       await expect(firstValueFrom(response)).rejects.toBe(error);
