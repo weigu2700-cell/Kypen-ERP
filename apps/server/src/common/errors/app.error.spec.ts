@@ -44,6 +44,26 @@ describe('AppError', () => {
 
       expect(error.cause).toBeUndefined();
     });
+
+    it('未提供 issues 时应该为 undefined', () => {
+      const error = new AppError(defaultOptions);
+
+      expect(error.issues).toBeUndefined();
+    });
+
+    it('应该原样保留 issues 校验问题列表', () => {
+      const issues = [
+        { pointer: '/quantity', code: 'TOO_SMALL', message: '数量必须大于 0' },
+      ];
+      const error = new AppError({
+        kind: ErrorKind.VALIDATION,
+        code: CommonErrorCode.VALIDATION_FAILED,
+        message: '字段校验失败',
+        issues,
+      });
+
+      expect(error.issues).toEqual(issues);
+    });
   });
 
   describe('异常链', () => {

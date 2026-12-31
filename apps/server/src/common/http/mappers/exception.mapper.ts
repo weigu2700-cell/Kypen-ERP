@@ -30,14 +30,26 @@ function mapAppError<TCode extends string>(
   requestId: string,
 ): ProblemDetails<TCode> {
   const mapping = ERROR_KIND_MAPPING[exception.kind];
-  return {
+  const detail = exception.publicMessage ?? mapping.detail;
+
+  const problem: ProblemDetails<TCode> = {
     type: createProblemType(exception.code),
     title: mapping.title,
     status: mapping.status,
     code: exception.code,
-    detail: exception.publicMessage ?? mapping.detail,
+    detail,
     requestId,
   } satisfies ProblemDetails<TCode>;
+
+  // 携带字段级校验错误时原样透传；
+  // VALIDATION 类型未携带时合成交整体级错误，保证 VALIDATION_FAILED 契约恒成立
+  if (exception.issues?.length) {
+    problem.errors = exception.issues;
+  } else if (exception.kind === ErrorKind.VALIDATION) {
+    problem.errors = [{ pointer: '', code: exception.code, message: detail }];
+  }
+
+  return problem;
 }
 
 function mapHttpException(

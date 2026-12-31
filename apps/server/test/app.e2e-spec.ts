@@ -84,4 +84,32 @@ describe('AppController (e2e)', () => {
       expect(response.headers['x-request-id']).toBeDefined();
     });
   });
+
+  describe('Fastify 层错误统一', () => {
+    it('非法 URL 应该返回统一的 ProblemDetails 而非 Fastify 默认错误格式', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/%zz',
+      });
+
+      expect(response.statusCode).toBe(400);
+      expect(response.headers['content-type']).toContain(
+        'application/problem+json',
+      );
+      expect(response.headers['x-request-id']).toBeDefined();
+
+      const problem = JSON.parse(response.body) as Record<string, unknown>;
+
+      expect(problem.code).toBe('INVALID_REQUEST');
+      expect(problem.status).toBe(400);
+      expect(problem.title).toBe('请求格式错误');
+      expect(problem.detail).toBe('请检查请求格式');
+      expect(String(problem.type)).toBe('urn:kypen:problem:invalid-request');
+      expect(problem.requestId).toEqual(response.headers['x-request-id']);
+
+      const serialized = response.body;
+      expect(serialized).not.toContain('FST_ERR_BAD_URL');
+      expect(serialized).not.toContain('%zz');
+    });
+  });
 });

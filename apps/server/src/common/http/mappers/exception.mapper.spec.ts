@@ -265,10 +265,10 @@ describe('mapException', () => {
   });
 
   describe('映射器边界', () => {
-    it('响应字段集应该恒定为 ProblemDetails 固定字段（AppError 路径）', () => {
+    it('非校验类 AppError 未携带 issues 时响应字段集应该恒定为固定字段', () => {
       const error = new AppError({
-        kind: ErrorKind.VALIDATION,
-        code: CommonErrorCode.VALIDATION_FAILED,
+        kind: ErrorKind.NOT_FOUND,
+        code: CommonErrorCode.RESOURCE_NOT_FOUND,
         message: '内部校验细节',
         publicMessage: '提交的数据有误',
       });
@@ -276,6 +276,70 @@ describe('mapException', () => {
       const problem = mapException(error, requestId);
 
       expect(Object.keys(problem).sort()).toEqual(PROBLEM_DETAIL_KEYS);
+      expect('errors' in problem).toBe(false);
+    });
+
+    describe('业务校验异常携带 errors', () => {
+      const issues = [
+        { pointer: '/quantity', code: 'TOO_SMALL', message: '数量必须大于 0' },
+        { pointer: '/dueDate', code: 'INVALID_FORMAT', message: '日期格式不正确' },
+      ];
+
+      it('VALIDATION AppError 携带 issues 时应该原样透传为 errors', () => {
+        const error = new AppError({
+          kind: ErrorKind.VALIDATION,
+          code: CommonErrorCode.VALIDATION_FAILED,
+          message: '字段校验失败',
+          publicMessage: '提交的数据有误',
+          issues,
+        });
+
+        const problem = mapException(error, requestId);
+
+        expect(problem.status).toBe(422);
+        expect(problem.code).toBe(CommonErrorCode.VALIDATION_FAILED);
+        expect(problem.errors).toEqual(issues);
+        expect(Object.keys(problem).sort()).toEqual(
+          [...PROBLEM_DETAIL_KEYS, 'errors'].sort(),
+        );
+      });
+
+      it('VALIDATION AppError 未携带 issues 时应该合成交整体级错误以满足契约', () => {
+        const error = new AppError({
+          kind: ErrorKind.VALIDATION,
+          code: CommonErrorCode.VALIDATION_FAILED,
+          message: '内部校验细节',
+          publicMessage: '提交的数据有误',
+        });
+
+        const problem = mapException(error, requestId);
+
+        expect(problem.status).toBe(422);
+        expect(problem.errors).toEqual([
+          {
+            pointer: '',
+            code: CommonErrorCode.VALIDATION_FAILED,
+            message: '提交的数据有误',
+          },
+        ]);
+        expect(Object.keys(problem).sort()).toEqual(
+          [...PROBLEM_DETAIL_KEYS, 'errors'].sort(),
+        );
+      });
+
+      it('合成的 errors 不应该泄露内部 message', () => {
+        const error = new AppError({
+          kind: ErrorKind.VALIDATION,
+          code: CommonErrorCode.VALIDATION_FAILED,
+          message: 'SKU-8871 库存行锁校验失败: postgres://admin:secret@10.0.0.1/db',
+        });
+
+        const serialized = JSON.stringify(mapException(error, requestId));
+
+        expect(serialized).not.toContain('SKU-8871');
+        expect(serialized).not.toContain('secret@10.0.0.1');
+        expect(serialized).toContain('请检查提交数据的格式与内容');
+      });
     });
 
     it('响应字段集应该恒定为 ProblemDetails 固定字段（未知异常路径）', () => {
