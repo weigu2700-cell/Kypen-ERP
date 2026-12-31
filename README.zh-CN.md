@@ -1,58 +1,75 @@
-# Kypen ERP
+![Kypen ERP](docs/assets/kypen.svg)
 
-[English](README.md) · 简体中文
+<h1 align="center">面向制造业的开源 ERP</h1>
 
-**Kypen 是一套面向制造企业的智能体原生 ERP。** 我们希望让生产计划员和 AI 智能体围绕订单、物料和排产协同工作，关键决策由人把关。
+<p align="center">让计划员和 AI 智能体一起核对物料、评估交期、调整生产计划。</p>
 
-> **项目处于早期开发阶段。** 目前可以在本地运行后端服务。制造业务流程、AI 智能体和用户界面仍在设计中。
+<p align="center">
+  <a href="README.md">English</a> · <strong>简体中文</strong>
+  <br>
+  <a href="#产品方向">产品方向</a> · <a href="#快速开始">快速开始</a> · <a href="#开发指南">开发指南</a> · <a href="https://github.com/weigu2700-cell/Kypen-ERP/issues">反馈与讨论</a>
+</p>
 
-## 供应商推迟交货，生产计划怎么调？
+**Kypen ERP 是 [原点智造（Origin ERP）](https://github.com/weigu2700-cell/ORIGIN-ERP-BackEnd) 的下一代产品。** 我们希望把客户订单、物料库存和车间工单串起来，让计划员在交期发生变化时，看清哪些订单受影响、还有哪些选择，以及每个选择的代价。
 
-原定周二到厂的物料，供应商通知要到周五才能送到。计划员得尽快弄清两件事。哪些订单可能延期？这周还能先做什么？
+> [!IMPORTANT]
+> **项目处于早期开发阶段。** 目前可以在本地运行 NestJS 后端，查看请求日志和接口响应。制造业务模块、AI 智能体和 Web 界面尚未上线。
 
-我们希望 Kypen 能协助计划员完成这三个步骤。
+## 产品方向
 
-1. **查清影响。** 智能体根据可用库存和物料需求，找出受影响的工单，列出对应的客户订单和交期。
-2. **比较方案。** 哪些工单可以提前做？如果把一批货拆开生产，各笔订单的交期会怎么变？
-3. **确认调整。** 计划员权衡后选定方案。Kypen 只执行获批的变更，并记录审批人和调整原因。
+**一批电机晚到三天，周五还能按时交货吗？**
 
-这就是 Kypen 所说的「智能体原生」。人和智能体操作同一笔业务，都要遵守相同的业务规则，接受权限检查。排产变更生效前，计划员能查到建议所依据的库存、需求和交期。
+假设两张工单共需 100 台电机，库存只有 60 台，剩下的 40 台要到周五才能入库。计划员得决定先做哪张工单。我们希望 Kypen 能帮他回答下面三个问题。
 
-## 在本地启动后端
+| 计划员关心的问题 | 智能体要做的工作 |
+| --- | --- |
+| 这 60 台都能用吗？ | 查库存预留和领料记录，算出每张工单实际可用的数量。 |
+| 先做哪一单？ | 对照客户交期和产线空档，比较整单优先、分批生产两种方案的预计完工时间。 |
+| 改了计划，谁会受影响？ | 列出需要调整的工单和交付日期，交给有权限的负责人确认。 |
 
-准备好 Node.js 26.x 和 pnpm 12.31.0，在仓库根目录执行以下命令。如果已有本地配置，请跳过复制步骤。
+这也是 Kypen 对**智能体原生 ERP** 的设计要求。每条建议都能追溯到原始单据，智能体执行操作时也要接受权限检查。关键变更须经人工确认，系统保留审批记录和变更前后的计划。
+
+## 快速开始
+
+需要 **Node.js 26.x** 和 **pnpm 12.31.0**。运行当前示例接口无需数据库或模型密钥。
 
 ```sh
+git clone https://github.com/weigu2700-cell/Kypen-ERP.git
+cd Kypen-ERP
 pnpm install --frozen-lockfile
-cp apps/server/.env.example apps/server/.env
+cp -n apps/server/.env.example apps/server/.env
 pnpm --filter @kypen/server dev
 ```
 
-使用默认配置时，在另一个终端访问示例接口。
+在另一个终端请求示例接口。若修改过 [环境配置](apps/server/.env.example)，请使用对应的地址和端口。
 
 ```sh
-curl -i http://127.0.0.1:3000/
+curl http://127.0.0.1:3000/
 ```
 
-返回 HTTP 200 且响应中包含 `Hello World!`，说明后端服务已启动。
+默认返回以下内容。
 
-## 从哪里读代码
-
-- [后端服务](apps/server/src/) 使用 NestJS 和 Fastify，包含环境配置校验和 Pino 结构化日志。
-- [HTTP 处理](apps/server/src/common/http/) 定义响应格式、异常映射和请求标识的处理方式。
-- [共享 TypeScript 配置](packages/tsconfig/) 提供 pnpm 工作区使用的编译选项。
-
-在仓库根目录运行类型检查、单元测试和端到端测试。
-
-```sh
-pnpm typecheck
-pnpm test
-pnpm --filter @kypen/server test:e2e
+```json
+{"data":"Hello World!"}
 ```
 
-## 分享你的生产现场
+## 开发指南
 
-如果你从事生产计划、采购或库存管理，欢迎在 Issue 中分享一个脱敏后的实际案例。现场发生了什么变化？当时需要查哪些信息？哪一步必须由人拍板？
+项目使用 pnpm 工作区和 Turborepo。要跟踪一次请求，可以从 [NestJS 与 Fastify 启动入口](apps/server/src/main.ts) 读起，接着看 [路由控制器](apps/server/src/app.controller.ts) 和 [HTTP 响应与异常处理](apps/server/src/common/http/)。
+
+在仓库根目录运行以下命令。
+
+| 命令 | 用途 |
+| --- | --- |
+| `pnpm typecheck` | 检查 TypeScript 类型 |
+| `pnpm test` | 运行 Vitest 单元测试 |
+| `pnpm --filter @kypen/server test:e2e` | 运行后端端到端测试 |
+| `pnpm build` | 构建工作区项目 |
+
+## 参与项目
+
+- **分享业务场景** · 在 [Issues](https://github.com/weigu2700-cell/Kypen-ERP/issues) 里描述一次真实的插单、缺料或交期变更。你当时查了哪些单据？最后谁做了决定？请隐去客户、价格和订单编号等敏感信息。
+- **报告问题或贡献代码** · 提交问题时附上复现步骤、预期结果和实际结果。提交 Pull Request 时说明改动原因和验证方式。
 
 ## 许可证
 

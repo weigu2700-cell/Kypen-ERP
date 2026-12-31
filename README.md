@@ -1,58 +1,75 @@
-# Kypen ERP
+![Kypen ERP](docs/assets/kypen.svg)
 
-English · [简体中文](README.zh-CN.md)
+<h1 align="center">Open-source ERP for manufacturers</h1>
 
-**Kypen is an agent-native ERP for manufacturers.** The goal is to help production planners and AI agents work together on orders, materials, and production schedules, with people in control of key decisions.
+<p align="center">Production planners and AI agents working together on materials, delivery dates, and scheduling.</p>
 
-> **Early development.** You can run the backend locally today. Manufacturing workflows, AI agents, and the user interface are still in the design stage.
+<p align="center">
+  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
+  <br>
+  <a href="#product-vision">Product vision</a> · <a href="#quickstart">Quickstart</a> · <a href="#development">Development</a> · <a href="https://github.com/weigu2700-cell/Kypen-ERP/issues">Issues</a>
+</p>
 
-## What happens when a supplier is late?
+**Kypen ERP is the next generation of [Origin ERP](https://github.com/weigu2700-cell/ORIGIN-ERP-BackEnd).** We’re building a way to trace customer orders through inventory and shop floor operations. When a delivery date slips, planners should be able to see which orders are at risk and what each scheduling option would cost.
 
-A supplier moves a delivery from Tuesday to Friday. The planner needs to know which orders are at risk and what the factory can still build this week.
+> [!IMPORTANT]
+> **Early development.** You can run the NestJS backend locally and inspect request logs and API responses. Manufacturing modules, AI agents, and the web interface are still in design.
 
-Here’s how we want Kypen to handle that decision.
+## Product vision
 
-1. **Trace the impact.** The agent checks available stock and material requirements to identify affected work orders and customer deadlines.
-2. **Compare options.** It shows which jobs could move forward and how splitting a batch would affect delivery dates.
-3. **Approve the change.** The planner reviews the trade-offs. Kypen applies only the approved changes and records who approved them and why.
+**A shipment of motors is three days late. Can we still ship on Friday?**
 
-This is what *agent-native* means for Kypen. An agent should follow the same business rules and permission checks as a person. A planner should be able to inspect the evidence behind a recommendation before it changes the schedule.
+Two work orders need 100 motors between them. There are 60 in stock, and the remaining 40 won’t arrive until Friday. Before deciding which job to run first, the planner needs answers to three questions. Here’s how we want Kypen to help.
 
-## Run the backend
+| Planner’s question | What the agent would do |
+| --- | --- |
+| Can we use all 60 motors? | Check reservations and material issues to calculate how many motors are available for each job. |
+| Which job should run first? | Use customer deadlines and open production slots to compare finish dates for two options, completing one order first or splitting the work into batches. |
+| Who would be affected? | List the work orders and delivery dates that would change, then send the proposal to an authorized reviewer. |
 
-Use Node.js 26.x and pnpm 12.31.0. From the repository root, run the following commands. Skip the copy step if you already have a local configuration.
+This is what **agent-native ERP** means for Kypen. Planners should be able to trace recommendations back to source documents. Agents must pass permission checks, and critical changes require human approval. The audit trail should show who approved a change and how the schedule changed.
+
+## Quickstart
+
+Use **Node.js 26.x** and **pnpm 12.31.0**. The sample endpoint runs without a database or an AI provider key.
 
 ```sh
+git clone https://github.com/weigu2700-cell/Kypen-ERP.git
+cd Kypen-ERP
 pnpm install --frozen-lockfile
-cp apps/server/.env.example apps/server/.env
+cp -n apps/server/.env.example apps/server/.env
 pnpm --filter @kypen/server dev
 ```
 
-In another terminal, check the sample endpoint with the default settings.
+In a second terminal, call the sample endpoint. Adjust the host and port if you changed the [environment settings](apps/server/.env.example).
 
 ```sh
-curl -i http://127.0.0.1:3000/
+curl http://127.0.0.1:3000/
 ```
 
-Look for HTTP 200 and `Hello World!` in the response. This confirms the server is running.
+The default configuration returns the following JSON.
 
-## Explore the code
-
-- [Server](apps/server/src/) — NestJS and Fastify, with configuration validation and structured logging through Pino.
-- [HTTP layer](apps/server/src/common/http/) — response contracts, exception mapping, and request IDs.
-- [Shared TypeScript settings](packages/tsconfig/) — compiler settings for the pnpm workspace.
-
-Run checks from the repository root.
-
-```sh
-pnpm typecheck
-pnpm test
-pnpm --filter @kypen/server test:e2e
+```json
+{"data":"Hello World!"}
 ```
 
-## Share a manufacturing scenario
+## Development
 
-If you work in production planning, purchasing, or inventory management, open an issue with an anonymized example. What changed, what information did you need, and which decision required approval?
+Kypen uses pnpm workspaces and Turborepo. To follow a request through the server, start with the [NestJS and Fastify entry point](apps/server/src/main.ts), then read the [route controller](apps/server/src/app.controller.ts) and [HTTP response and error handlers](apps/server/src/common/http/).
+
+Run these commands from the repository root.
+
+| Command | Purpose |
+| --- | --- |
+| `pnpm typecheck` | Check TypeScript types |
+| `pnpm test` | Run unit tests with Vitest |
+| `pnpm --filter @kypen/server test:e2e` | Run backend end-to-end tests |
+| `pnpm build` | Build workspace projects |
+
+## Contributing
+
+- **Share a workflow** · Describe a rush order, material shortage, or deadline change in [Issues](https://github.com/weigu2700-cell/Kypen-ERP/issues). Which records did you check? Who made the final call? Remove sensitive details such as customer names, prices, and order numbers.
+- **Report a bug or contribute code** · Include steps to reproduce, expected behavior, and actual results in bug reports. For pull requests, explain why the change matters and how you tested it.
 
 ## License
 
