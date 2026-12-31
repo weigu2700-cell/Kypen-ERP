@@ -1,0 +1,27 @@
+name: Server CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @kypen/server typecheck
+      - run: pnpm --filter @kypen/server lint
+      - run: pnpm --filter @kypen/server test
+      - run: pnpm --filter @kypen/server test:e2e
+      - run: pnpm --filter @kypen/server build
