@@ -24,7 +24,11 @@ export function handleFastifyError(
   reply: FastifyReply,
 ): void {
   if (reply.sent || reply.raw.headersSent) {
-    logger.error(error.message, error);
+    logger.error({
+      event: 'http.exception_after_response_started',
+      requestId: request.id,
+      msg: '响应开始后发生 Fastify 异常',
+    });
     return;
   }
 
@@ -35,6 +39,14 @@ export function handleFastifyError(
     new HttpException(error.message, status),
     request.id,
   );
-
+  if (problem.status >= 500) {
+    logger.error({
+      event: 'http.fastify_error',
+      requestId: request.id,
+      status: problem.status,
+      code: problem.code,
+      msg: 'Fastify 层请求处理失败',
+    });
+  }
   reply.code(problem.status).type('application/problem+json').send(problem);
 }
