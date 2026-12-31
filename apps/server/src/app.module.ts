@@ -5,8 +5,9 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { envSchema } from './config/env.schema.js';
 import { LoggerModule } from 'nestjs-pino';
 import { createLoggerConfig } from './config/logger.config.js';
-import { APP_FILTER } from '@nestjs/core';
+import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { GlobalExceptionFilter } from './common/http/filters/global-exception.filter.js';
+import { ResponseInterceptor } from './common/http/interceptor/response.interceptor.js';
 
 @Module({
   imports: [
@@ -28,6 +29,10 @@ import { GlobalExceptionFilter } from './common/http/filters/global-exception.fi
     {
       provide: APP_FILTER,
       useClass: GlobalExceptionFilter,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: ResponseInterceptor,
     },
   ],
 })

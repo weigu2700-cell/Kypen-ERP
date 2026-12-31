@@ -28,7 +28,10 @@ describe('AppController (e2e)', () => {
     });
 
     expect(response.statusCode).toBe(200);
-    expect(response.body).toBe('Hello World!');
+    expect(response.json()).toEqual({
+      data: 'Hello World!',
+      meta: {},
+    });
   });
 
   afterEach(async () => {
