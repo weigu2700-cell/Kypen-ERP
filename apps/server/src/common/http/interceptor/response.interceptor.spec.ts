@@ -1,7 +1,7 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, StreamableFile } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host.js';
-import { firstValueFrom, of, throwError } from 'rxjs';
+import { defer, firstValueFrom, of, throwError } from 'rxjs';
 import { expectTypeOf, vi } from 'vitest';
 import { PaginatedResult } from '../../pagination/paginated-result.js';
 import type {
@@ -18,18 +18,14 @@ class TestController {
   raw(this: void) {}
 }
 
-const context = new ExecutionContextHost(
-  [],
-  TestController,
-  TestController.prototype.normal,
-);
-const rawContext = new ExecutionContextHost(
-  [],
-  TestController,
-  TestController.prototype.raw,
-);
+function createContext(
+  reply = { statusCode: 200, sent: false, raw: { headersSent: false } },
+  handler = TestController.prototype.normal,
+) {
+  return new ExecutionContextHost([{}, reply], TestController, handler);
+}
 
-function executeInterceptor<T>(value: T) {
+function executeInterceptor<T>(value: T, context = createContext()) {
   const interceptor = new ResponseInterceptor<T>(new Reflector());
   return firstValueFrom(
     interceptor.intercept(context, { handle: () => of(value) }),
@@ -107,10 +103,67 @@ describe('ResponseInterceptor', () => {
     const handle = vi.fn(() => of(page));
     const interceptor = new ResponseInterceptor<typeof page>(new Reflector());
     const response = await firstValueFrom(
-      interceptor.intercept(rawContext, { handle }),
+      interceptor.intercept(
+        createContext(undefined, TestController.prototype.raw),
+        { handle },
+      ),
     );
     expect(response).toBe(page);
     expect(handle).toHaveBeenCalledTimes(1);
+  });
+
+  describe('特殊 HTTP 响应', () => {
+    it.each([200, 201])('HTTP %i 仍包装普通业务数据', async (statusCode) => {
+      const context = createContext({
+        statusCode,
+        sent: false,
+        raw: { headersSent: false },
+      });
+      expect(await executeInterceptor({ id: 1 }, context)).toStrictEqual({
+        data: { id: 1 },
+      });
+    });
+
+    it.each([204, 205, 304])(
+      '读取处理方法执行后设置的 HTTP %i，跳过包装',
+      async (statusCode) => {
+        const reply = {
+          statusCode: 200,
+          sent: false,
+          raw: { headersSent: false },
+        };
+        const interceptor = new ResponseInterceptor<void>(new Reflector());
+        const response = interceptor.intercept(createContext(reply), {
+          handle: () =>
+            defer(() => {
+              reply.statusCode = statusCode;
+              return of(undefined);
+            }),
+        });
+        await expect(firstValueFrom(response)).resolves.toBeUndefined();
+      },
+    );
+
+    it.each([
+      { sent: true, headersSent: false },
+      { sent: false, headersSent: true },
+    ])(
+      'sent=$sent、headersSent=$headersSent 时保留原值',
+      async ({ sent, headersSent }) => {
+        const context = createContext({
+          statusCode: 202,
+          sent,
+          raw: { headersSent },
+        });
+        const value = { id: 1 };
+        expect(await executeInterceptor(value, context)).toBe(value);
+      },
+    );
+
+    it('保持 StreamableFile 实例不变', async () => {
+      const file = new StreamableFile(Buffer.from('Kypen'));
+      expect(await executeInterceptor(file)).toBe(file);
+    });
   });
 
   it.each([new Error('业务执行失败'), new BadRequestException()])(
@@ -118,7 +171,7 @@ describe('ResponseInterceptor', () => {
     async (error) => {
       const response = new ResponseInterceptor<never>(
         new Reflector(),
-      ).intercept(context, {
+      ).intercept(createContext(), {
         handle: () => throwError(() => error),
       });
       await expect(firstValueFrom(response)).rejects.toBe(error);
