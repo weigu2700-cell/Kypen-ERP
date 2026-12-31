@@ -1,21 +1,45 @@
 import {
-  CallHandler,
-  ExecutionContext,
+  type CallHandler,
+  type ExecutionContext,
   Injectable,
-  NestInterceptor,
+  type NestInterceptor,
 } from '@nestjs/common';
-import { Observable, map } from 'rxjs';
-import { ApiResponse } from '../contracts/api-response.js';
+import { type Observable, map } from 'rxjs';
+import type {
+  ApiResponse,
+  PaginatedResponse,
+} from '../contracts/api-response.js';
+import { PaginatedResult } from '../../pagination/paginated-result.js';
+
+type ResponseResult<T> =
+  T extends PaginatedResult<infer TItem>
+    ? PaginatedResponse<TItem>
+    : ApiResponse<T>;
 
 @Injectable()
 export class ResponseInterceptor<T> implements NestInterceptor<
   T,
-  ApiResponse<T>
+  ResponseResult<T>
 > {
   intercept(
     _context: ExecutionContext,
     next: CallHandler<T>,
-  ): Observable<ApiResponse<T>> {
-    return next.handle().pipe(map((data) => ({ data })));
+  ): Observable<ResponseResult<T>> {
+    return next.handle().pipe(map((result) => this.transformResponse(result)));
+  }
+
+  private transformResponse(result: T): ResponseResult<T>;
+  private transformResponse(
+    result: unknown,
+  ): ApiResponse<unknown> | PaginatedResponse<unknown> {
+    if (!(result instanceof PaginatedResult)) {
+      return { data: result };
+    }
+
+    const { items, page, pageSize, total, totalPages } = result;
+    return {
+      data: items,
+      meta: { pagination: { page, pageSize, total, totalPages } },
+    };
   }
 }

@@ -1,4 +1,7 @@
 export class PaginatedResult<TItem> {
+  // 仅用于类型检查，避免同形的普通对象被推断为分页实例。
+  declare protected readonly paginationBrand: void;
+
   readonly items: TItem[];
   readonly total: number;
   readonly page: number;
