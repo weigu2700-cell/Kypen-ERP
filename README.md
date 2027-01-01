@@ -66,6 +66,39 @@ Run these commands from the repository root.
 | `pnpm --filter @kypen/server test:e2e` | Run backend end-to-end tests |
 | `pnpm build` | Build workspace projects |
 
+<details>
+<summary>Pull request template (expand and copy into your PR description)</summary>
+
+```markdown
+## Background
+
+What business problem does this change solve?
+
+## Technical approach
+
+What approach did you take, and why?
+
+## Key changes
+
+- ...
+- ...
+
+## Testing
+
+- [ ] Type checking
+- [ ] Unit tests
+- [ ] End-to-end tests
+
+## Impact
+
+- Does this change affect existing APIs?
+- Does it require a database migration?
+- Do any environment variables need to change?
+- Are there any compatibility risks?
+```
+
+</details>
+
 ## Contributing
 
 - **Share a workflow** · Describe a rush order, material shortage, or deadline change in [Issues](https://github.com/weigu2700-cell/Kypen-ERP/issues). Which records did you check? Who made the final call? Remove sensitive details such as customer names, prices, and order numbers.
